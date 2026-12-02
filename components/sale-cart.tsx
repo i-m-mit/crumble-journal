@@ -1,6 +1,6 @@
 'use client';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '@/components/ui';
 import { saleTotal } from '@/lib/utils';
 type Product = {
@@ -64,6 +64,8 @@ export function SaleCart({
     [items, discount],
   );
   const paid = Number(payments[0]?.amount || 0);
+  const [paidInFull, setPaidInFull] = useState(false);
+  const isPaid = total > 0 && paid >= total;
   useEffect(() => {
     fields.forEach((field, index) => {
       const product = products.find((p) => p.id === field.id);
@@ -78,6 +80,11 @@ export function SaleCart({
         );
     });
   }, [type, fields, products, setValue]);
+  useEffect(() => {
+    if (paidInFull) {
+      setValue('payments.0.amount', total, { shouldDirty: true });
+    }
+  }, [paidInFull, setValue, total]);
   function updateItem(
     index: number,
     key: 'quantity' | 'unitPrice' | 'discount',
@@ -279,7 +286,7 @@ export function SaleCart({
               {...register('discount', { valueAsNumber: true })}
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <label>
               Payment method
               <select {...register('payments.0.method')}>
@@ -290,15 +297,21 @@ export function SaleCart({
                 <option value="OTHER">Other</option>
               </select>
             </label>
-            <label>
-              Amount paid
-              <input
-                type="number"
-                min="0"
-                step="1"
-                {...register('payments.0.amount', { valueAsNumber: true })}
-              />
-            </label>
+            <button
+              type="button"
+              disabled={!total}
+              onClick={() => {
+                setPaidInFull((current) => !current);
+                if (paidInFull) {
+                  setValue('payments.0.amount', 0, { shouldDirty: true });
+                }
+              }}
+              className={paidInFull ? 'border border-emerald-600 bg-emerald-50 text-emerald-800' : 'border border-stone-300 bg-white text-stone-700 hover:border-amber-500 hover:bg-amber-50'}
+            >
+              {paidInFull
+                ? `Customer paid in full · ₹${total.toFixed(2)}`
+                : 'Mark customer as paid in full'}
+            </button>
           </div>
           <label>
             Payment reference
@@ -313,13 +326,13 @@ export function SaleCart({
           <div>
             <p className="text-sm font-medium">Total due</p>
             <p className="mt-0.5 text-xs text-stone-400">
-              {paid >= total ? 'Paid in full' : 'Balance remaining'}
+              {isPaid ? 'Paid in full' : 'Balance remaining'}
             </p>
           </div>
           <div className="text-right">
             <strong className="block text-xl tabular-nums">₹{total.toFixed(2)}</strong>
             <span className="text-xs text-stone-400 tabular-nums">
-              {paid >= total
+              {isPaid
                 ? `Paid: ₹${paid.toFixed(2)}`
                 : `Due: ₹${(total - paid).toFixed(2)}`}
             </span>
