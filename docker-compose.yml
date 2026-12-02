@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bakery
+      POSTGRES_PASSWORD: bakery
+      POSTGRES_DB: bakery
+    volumes: [postgres_data:/var/lib/postgresql/data]
+  app:
+    build: .
+    ports: ['3000:3000']
+    environment:
+      DATABASE_URL: postgresql://bakery:bakery@db:5432/bakery?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-replace-this-secret}
+      OWNER_EMAIL: ${OWNER_EMAIL:-owner@example.com}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-change-me}
+    depends_on: [db]
+volumes: { postgres_data: {} }

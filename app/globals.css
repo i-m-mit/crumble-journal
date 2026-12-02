@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#fcfbf8] text-stone-900 antialiased
+  }
+
+  input,
+  select,
+  textarea {
+    @apply mt-1 w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm shadow-sm outline-none transition placeholder:text-stone-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-100;
+  }
+
+  label {
+    @apply grid gap-0 text-sm font-semibold text-stone-700
+  }
+
+  button {
+    @apply rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}

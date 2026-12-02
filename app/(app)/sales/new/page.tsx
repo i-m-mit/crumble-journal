@@ -1,0 +1,47 @@
+import { prisma } from '@/lib/prisma';
+import { createSale } from '@/lib/journal';
+import { redirect } from 'next/navigation';
+import { SaleCart } from '@/components/sale-cart';
+export default async function NewSale() {
+  const [products, customers] = await Promise.all([
+    prisma.product.findMany({
+      where: { active: true },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.customer.findMany({ orderBy: { name: 'asc' } }),
+  ]);
+  async function save(f: FormData) {
+    'use server';
+    await createSale({
+      type: f.get('type'),
+      customerId: f.get('customerId') || undefined,
+      date: new Date(String(f.get('date'))),
+      discount: Number(f.get('discount') || 0),
+      notes: f.get('notes') || undefined,
+      items: JSON.parse(String(f.get('items'))),
+      payments: JSON.parse(String(f.get('payments'))).filter(
+        (x: { amount: number }) => Number(x.amount) > 0,
+      ),
+    });
+    redirect('/sales');
+  }
+  return (
+    <>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">New sale</h1>
+        <p className="mt-1 text-stone-600">
+          Select products, review the cart, then record the sale.
+        </p>
+      </div>
+      <SaleCart
+        products={products.map((x) => ({
+          ...x,
+          retailPrice: String(x.retailPrice),
+          wholesalePrice: x.wholesalePrice ? String(x.wholesalePrice) : null,
+        }))}
+        customers={customers}
+        submit={save}
+      />
+    </>
+  );
+}

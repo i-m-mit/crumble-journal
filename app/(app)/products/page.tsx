@@ -1,0 +1,167 @@
+import { prisma } from '@/lib/prisma';
+import { revalidatePath } from 'next/cache';
+import { productSchema } from '@/lib/validations';
+import { Button, Card, FormHeading, PageHeader } from '@/components/ui';
+import { mkdir, writeFile } from 'fs/promises';
+import path from 'path';
+async function savePhoto(file: File) {
+  if (!file.size) return undefined;
+  if (!file.type.startsWith('image/'))
+    throw new Error('Please upload an image file');
+  const name = `${crypto.randomUUID()}.${file.name.split('.').pop() || 'jpg'}`;
+  const dir = path.join(process.cwd(), 'public', 'uploads');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
+  return `/uploads/${name}`;
+}
+export default async function Products() {
+  const rows = await prisma.product.findMany({ orderBy: { name: 'asc' } });
+  async function add(f: FormData) {
+    'use server';
+    const v = productSchema.parse({
+      name: f.get('name'),
+      sku: f.get('sku') || undefined,
+      retailPrice: f.get('retailPrice'),
+      wholesalePrice: f.get('wholesalePrice') || undefined,
+      active: true,
+    });
+    await prisma.product.create({
+      data: { ...v, imageUrl: await savePhoto(f.get('photo') as File) },
+    });
+    revalidatePath('/products');
+    revalidatePath('/sales/new');
+  }
+  async function update(f: FormData) {
+    'use server';
+    const photo = await savePhoto(f.get('photo') as File);
+    await prisma.product.update({
+      where: { id: String(f.get('id')) },
+      data: {
+        name: String(f.get('name')),
+        sku: String(f.get('sku')) || null,
+        retailPrice: Number(f.get('retailPrice')),
+        wholesalePrice: f.get('wholesalePrice')
+          ? Number(f.get('wholesalePrice'))
+          : null,
+        ...(photo ? { imageUrl: photo } : {}),
+      },
+    });
+    revalidatePath('/products');
+    revalidatePath('/sales/new');
+  }
+  async function remove(f: FormData) {
+    'use server';
+    await prisma.product.delete({ where: { id: String(f.get('id')) } });
+    revalidatePath('/products');
+    revalidatePath('/sales/new');
+  }
+  return (
+    <>
+      <PageHeader
+        eyebrow="Sales catalogue"
+        title="Products"
+        description="Create polished product cards for faster, more accurate sale entry."
+      />
+      <Card>
+        <FormHeading
+          title="Add a product"
+          description="Set the selling prices and optionally add a photo for quick recognition at checkout."
+        />
+        <form action={add} className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <Label text="Product name">
+            <input name="name" required />
+          </Label>
+          <Label text="SKU">
+            <input name="sku" />
+          </Label>
+          <Label text="Product photo">
+            <input name="photo" type="file" accept="image/*" />
+          </Label>
+          <Label text="Retail price">
+            <input name="retailPrice" required type="number" step=".01" />
+          </Label>
+          <Label text="Wholesale price">
+            <input name="wholesalePrice" type="number" step=".01" />
+          </Label>
+          <div className="flex items-end">
+            <Button className="w-full">Save product</Button>
+          </div>
+        </form>
+      </Card>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((x) => (
+          <Card key={x.id} className="overflow-hidden p-0">
+            {x.imageUrl ? (
+              <img
+                src={x.imageUrl}
+                alt=""
+                className="h-36 w-full object-cover"
+              />
+            ) : (
+              <div className="grid h-36 place-items-center bg-amber-50 text-4xl">
+                🥖
+              </div>
+            )}
+            <form action={update} className="grid gap-2 p-4">
+              <input type="hidden" name="id" value={x.id} />
+              <Label text="Product name">
+                <input name="name" defaultValue={x.name} />
+              </Label>
+              <Label text="SKU">
+                <input name="sku" defaultValue={x.sku || ''} />
+              </Label>
+              <div className="grid grid-cols-2 gap-2">
+                <Label text="Retail price">
+                  <input
+                    name="retailPrice"
+                    type="number"
+                    step=".01"
+                    defaultValue={String(x.retailPrice)}
+                  />
+                </Label>
+                <Label text="Wholesale price">
+                  <input
+                    name="wholesalePrice"
+                    type="number"
+                    step=".01"
+                    defaultValue={
+                      x.wholesalePrice ? String(x.wholesalePrice) : ''
+                    }
+                  />
+                </Label>
+              </div>
+              <Label text="Replace photo">
+                <input name="photo" type="file" accept="image/*" />
+              </Label>
+              <div className="flex gap-2">
+                <button className="bg-stone-800 text-white">
+                  Save changes
+                </button>
+                <button
+                  formAction={remove}
+                  className="border border-red-300 text-red-700"
+                >
+                  Delete
+                </button>
+              </div>
+            </form>
+          </Card>
+        ))}
+      </div>
+    </>
+  );
+}
+function Label({
+  text,
+  children,
+}: {
+  text: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="grid gap-1 text-sm font-medium text-stone-700">
+      <span>{text}</span>
+      {children}
+    </label>
+  );
+}

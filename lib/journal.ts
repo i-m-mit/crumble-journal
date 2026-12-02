@@ -1,0 +1,129 @@
+import { prisma } from '@/lib/prisma';
+import { purchaseSchema, saleSchema } from '@/lib/validations';
+export async function createSale(input: unknown) {
+  const v = saleSchema.parse(input);
+  const sub = v.items.reduce(
+    (n, x) => n + x.quantity * x.unitPrice - (x.discount || 0),
+    0,
+  );
+  const total = Math.max(0, sub - v.discount);
+  const paid = v.payments.reduce((n, x) => n + x.amount, 0);
+  if (paid > total) throw new Error('Payments cannot exceed total');
+  return prisma.$transaction(async (tx) => {
+    const sale = await tx.sale.create({
+      data: {
+        type: v.type,
+        customerId: v.customerId || null,
+        date: v.date,
+        subtotal: sub,
+        discount: v.discount,
+        total,
+        notes: v.notes,
+        items: {
+          create: v.items.map((x) => ({
+            productId: x.id,
+            description: x.description,
+            quantity: x.quantity,
+            unitPrice: x.unitPrice,
+            discount: x.discount || 0,
+            lineTotal: x.quantity * x.unitPrice - (x.discount || 0),
+          })),
+        },
+        payments: { create: v.payments },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        entityType: 'SALE',
+        entityId: sale.id,
+        action: 'CREATED',
+        saleId: sale.id,
+        details: { total, paid },
+      },
+    });
+    return sale;
+  });
+}
+export async function createPurchase(input: unknown) {
+  const v = purchaseSchema.parse(input);
+  const total = v.items.reduce((n, x) => n + x.quantity * x.unitPrice, 0);
+  const paid = v.payments.reduce((n, x) => n + x.amount, 0);
+  if (paid > total) throw new Error('Payments cannot exceed total');
+  return prisma.$transaction(async (tx) => {
+    const p = await tx.purchase.create({
+      data: {
+        supplierId: v.supplierId,
+        date: v.date,
+        total,
+        notes: v.notes,
+        items: {
+          create: v.items.map((x) => ({
+            inventoryItemId: x.id,
+            description: x.description,
+            quantity: x.quantity,
+            unitPrice: x.unitPrice,
+            lineTotal: x.quantity * x.unitPrice,
+          })),
+        },
+        payments: { create: v.payments },
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        entityType: 'PURCHASE',
+        entityId: p.id,
+        action: 'CREATED',
+        purchaseId: p.id,
+        details: { total, paid },
+      },
+    });
+    return p;
+  });
+}
+export async function cancelJournal(
+  kind: 'sale' | 'purchase',
+  id: string,
+  reason: string,
+) {
+  if (!reason.trim()) throw new Error('Cancellation reason is required');
+  return prisma.$transaction(async (tx) => {
+    if (kind === 'sale') {
+      const row = await tx.sale.update({
+        where: { id },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          cancellationReason: reason,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          entityType: 'SALE',
+          entityId: id,
+          action: 'CANCELLED',
+          details: { reason },
+          saleId: id,
+        },
+      });
+      return row;
+    }
+    const row = await tx.purchase.update({
+      where: { id },
+      data: {
+        status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancellationReason: reason,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        entityType: 'PURCHASE',
+        entityId: id,
+        action: 'CANCELLED',
+        details: { reason },
+        purchaseId: id,
+      },
+    });
+    return row;
+  });
+}
