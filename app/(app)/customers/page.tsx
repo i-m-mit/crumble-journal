@@ -2,8 +2,9 @@ import { prisma } from '@/lib/prisma';
 import { customerSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { Button, Card, FormField, FormHeading, PageHeader } from '@/components/ui';
-export default async function Customers() {
-  const rows = await prisma.customer.findMany({ orderBy: { name: 'asc' } });
+export default async function Customers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim() || '';
+  const rows = await prisma.customer.findMany({ where: q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }] } : undefined, orderBy: { name: 'asc' } });
   async function add(f: FormData) {
     'use server';
     await prisma.customer.create({
@@ -14,6 +15,16 @@ export default async function Customers() {
       }),
     });
     revalidatePath('/customers');
+  }
+  async function update(f: FormData) {
+    'use server';
+    await prisma.customer.update({ where: { id: String(f.get('id')) }, data: customerSchema.parse({ name: f.get('name'), phone: f.get('phone') || undefined, email: f.get('email') || undefined }) });
+    revalidatePath('/customers'); revalidatePath('/sales/new');
+  }
+  async function archive(f: FormData) {
+    'use server';
+    await prisma.customer.update({ where: { id: String(f.get('id')) }, data: { active: false } });
+    revalidatePath('/customers'); revalidatePath('/sales/new');
   }
   return (
     <>
@@ -43,13 +54,8 @@ export default async function Customers() {
         </form>
       </Card>
       <Card className="mt-6">
-        <h2 className="mb-3 font-semibold">Saved customers</h2>
-        {rows.map((x) => (
-          <p className="border-t border-stone-100 py-3" key={x.id}>
-            {x.name}{' '}
-            <span className="text-stone-500">{x.phone || x.email || ''}</span>
-          </p>
-        ))}
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-semibold">Saved customers</h2><p className="mt-1 text-sm text-stone-500">Edit details here, or archive a customer to hide them from new sales.</p></div><div className="flex items-center gap-3"><form className="flex gap-2"><input aria-label="Search customers" name="q" defaultValue={q} placeholder="Search customers" className="mt-0 w-48" /><button className="border border-stone-300 text-stone-700">Search</button></form><span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">{rows.filter(x => x.active).length} active</span></div></div>
+        <div className="grid gap-4 lg:grid-cols-2">{rows.map((x) => <form action={update} className="rounded-xl border border-stone-200 p-4" key={x.id}><input type="hidden" name="id" value={x.id} /><div className="mb-3 flex items-center justify-between"><span className="text-sm font-semibold">{x.active ? 'Active customer' : 'Archived customer'}</span>{!x.active && <span className="rounded-full bg-stone-100 px-2 py-1 text-xs text-stone-600">Archived</span>}</div><div className="grid gap-3 sm:grid-cols-2"><FormField label="Name"><input name="name" required defaultValue={x.name} /></FormField><FormField label="Phone"><input name="phone" defaultValue={x.phone || ''} /></FormField><div className="sm:col-span-2"><FormField label="Email"><input name="email" type="email" defaultValue={x.email || ''} /></FormField></div></div><div className="mt-4 flex flex-wrap gap-2"><button className="bg-stone-900 text-white">Save changes</button>{x.phone && <a className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700" href={`tel:${x.phone}`}>Call</a>}{x.email && <a className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700" href={`mailto:${x.email}`}>Email</a>}{x.active && <button formAction={archive} className="border border-stone-300 text-stone-700">Archive</button>}</div></form>)}</div>
         {!rows.length && <p className="py-3 text-sm text-stone-500">No customers saved yet.</p>}
       </Card>
     </>

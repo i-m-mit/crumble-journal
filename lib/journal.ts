@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { purchaseSchema, saleSchema } from '@/lib/validations';
+import { revalidatePath } from 'next/cache';
 export async function createSale(input: unknown) {
   const v = saleSchema.parse(input);
   const sub = v.items.reduce(
@@ -126,4 +127,21 @@ export async function cancelJournal(
     });
     return row;
   });
+}
+
+export async function updateJournalDetails(
+  kind: 'sale' | 'purchase',
+  id: string,
+  input: { date: Date; notes?: string; customerId?: string; supplierId?: string },
+) {
+  const data = { date: input.date, notes: input.notes || null };
+  if (kind === 'sale') {
+    await prisma.sale.update({ where: { id }, data: { ...data, customerId: input.customerId || null } });
+    await prisma.auditLog.create({ data: { entityType: 'SALE', entityId: id, action: 'DETAILS_UPDATED', saleId: id } });
+  } else {
+    await prisma.purchase.update({ where: { id }, data: { ...data, supplierId: input.supplierId! } });
+    await prisma.auditLog.create({ data: { entityType: 'PURCHASE', entityId: id, action: 'DETAILS_UPDATED', purchaseId: id } });
+  }
+  revalidatePath(kind === 'sale' ? '/sales' : '/purchases');
+  revalidatePath(`${kind === 'sale' ? '/sales' : '/purchases'}/${id}`);
 }

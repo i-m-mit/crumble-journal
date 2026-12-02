@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { Card } from '@/components/ui';
+import { Card, EmptyState, StatusBadge } from '@/components/ui';
 import { money, outstanding } from '@/lib/utils';
 export default async function Sales() {
   const rows = await prisma.sale.findMany({
@@ -18,7 +18,7 @@ export default async function Sales() {
           New sale
         </Link>
       </div>
-      <Card className="overflow-x-auto">
+      {!rows.length ? <EmptyState title="No sales recorded" description="Start a sale to build your daily sales journal and track any amount still due." action={<Link className="rounded-lg bg-amber-700 px-3 py-2 text-sm font-semibold text-white" href="/sales/new">Record your first sale</Link>} /> : <Card className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
             <tr>
@@ -36,19 +36,19 @@ export default async function Sales() {
               const paid = x.payments.reduce((a, p) => a + Number(p.amount), 0);
               return (
                 <tr className="border-t" key={x.id}>
-                  <td className="p-2">{x.number}</td>
+                  <td className="font-semibold"><Link className="text-amber-800 hover:underline" href={`/sales/${x.id}`}>#{x.number}</Link></td>
                   <td>{x.date.toLocaleDateString()}</td>
                   <td>{x.type}</td>
                   <td>{x.customer?.name || 'Walk-in'}</td>
                   <td>{money(x.total)}</td>
                   <td>{money(outstanding(x.total, paid))}</td>
-                  <td>{x.status}</td>
+                  <td><StatusBadge status={x.status} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </Card>
+      </Card>}
     </>
   );
 }

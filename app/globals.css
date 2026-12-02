@@ -20,4 +20,12 @@
   button {
     @apply rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
+
+  th {
+    @apply whitespace-nowrap px-3 py-3 text-left text-xs font-bold uppercase tracking-wider text-stone-500;
+  }
+
+  td {
+    @apply px-3 py-3 align-middle;
+  }
 }

@@ -8,7 +8,7 @@ export default async function NewSale() {
       where: { active: true },
       orderBy: { name: 'asc' },
     }),
-    prisma.customer.findMany({ orderBy: { name: 'asc' } }),
+    prisma.customer.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
   ]);
   async function save(f: FormData) {
     'use server';

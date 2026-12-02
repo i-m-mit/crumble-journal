@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { Card } from '@/components/ui';
+import { Card, PageHeader } from '@/components/ui';
 import { money } from '@/lib/utils';
 export default async function Reports() {
   const [s, p] = await Promise.all([
@@ -17,7 +17,7 @@ export default async function Reports() {
   ]);
   return (
     <>
-      <h1 className="mb-6 text-3xl font-bold">Reports</h1>
+      <PageHeader eyebrow="Business reporting" title="Reports" description="A concise summary of active sales and purchase expenses, ready to export." />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="font-semibold">Sales summary</h2>

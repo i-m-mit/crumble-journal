@@ -1,6 +1,7 @@
 'use client';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { EmptyState } from '@/components/ui';
 type Product = {
   id: string;
   name: string;
@@ -70,6 +71,13 @@ export function SaleCart({
       ),
     [items, discount],
   );
+  const paid = Number(watch('payments.0.amount') || 0);
+  useEffect(() => {
+    fields.forEach((field, index) => {
+      const product = products.find((p) => p.id === field.id);
+      if (product) setValue(`items.${index}.unitPrice`, Number(type === 'WHOLESALE' && product.wholesalePrice ? product.wholesalePrice : product.retailPrice));
+    });
+  }, [type, fields, products, setValue]);
   function add(p: Product) {
     const index = fields.findIndex((x) => x.id === p.id);
     if (index > -1) {
@@ -138,7 +146,7 @@ export function SaleCart({
             {products.length} products
           </span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {!products.length ? <EmptyState title="Your catalogue is empty" description="Add products first, then come back here to record a sale." /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((p) => (
             <button
               type="button"
@@ -171,7 +179,7 @@ export function SaleCart({
               </span>
             </button>
           ))}
-        </div>
+        </div>}
       </section>
       <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-5 shadow-xl 2xl:sticky 2xl:top-6">
         <div className="mb-4 flex items-center justify-between">
@@ -277,6 +285,7 @@ export function SaleCart({
           <span className="text-sm">Total due</span>
           <strong className="text-xl">₹{total.toFixed(2)}</strong>
         </div>
+        <p className="mt-2 text-right text-sm text-stone-500">{paid >= total ? 'Paid in full' : `Balance due: ₹${(total - paid).toFixed(2)}`}</p>
         <button
           disabled={!fields.length}
           className="mt-3 w-full bg-amber-700 text-white hover:bg-amber-800"

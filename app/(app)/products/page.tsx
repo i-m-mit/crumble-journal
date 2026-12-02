@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { productSchema } from '@/lib/validations';
-import { Button, Card, FormHeading, PageHeader } from '@/components/ui';
+import { Button, Card, EmptyState, FormHeading, PageHeader } from '@/components/ui';
+import { DeleteProduct } from '@/components/delete-product';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 async function savePhoto(file: File) {
@@ -133,21 +134,17 @@ export default async function Products() {
               <Label text="Replace photo">
                 <input name="photo" type="file" accept="image/*" />
               </Label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button className="bg-stone-800 text-white">
                   Save changes
                 </button>
-                <button
-                  formAction={remove}
-                  className="border border-red-300 text-red-700"
-                >
-                  Delete
-                </button>
               </div>
             </form>
+            <div className="flex gap-2 px-4 pb-4"><DeleteProduct id={x.id} action={remove} /></div>
           </Card>
         ))}
       </div>
+      {!rows.length && <div className="mt-5"><EmptyState title="No products yet" description="Add your first product above to begin building a fast checkout catalogue." /></div>}
     </>
   );
 }
