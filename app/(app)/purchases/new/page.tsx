@@ -1,14 +1,23 @@
 import { prisma } from '@/lib/prisma';
 import { createPurchase } from '@/lib/journal';
 import { redirect } from 'next/navigation';
-import { Button, Card, FormField, FormHeading, PageHeader } from '@/components/ui';
+import {
+  Button,
+  Card,
+  FormField,
+  FormHeading,
+  PageHeader,
+} from '@/components/ui';
 export default async function NewPurchase() {
   const [items, suppliers] = await Promise.all([
     prisma.inventoryItem.findMany({
       where: { active: true },
       orderBy: { name: 'asc' },
     }),
-    prisma.supplier.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
+    prisma.supplier.findMany({
+      where: { active: true },
+      orderBy: { name: 'asc' },
+    }),
   ]);
   async function save(f: FormData) {
     'use server';
@@ -44,7 +53,10 @@ export default async function NewPurchase() {
         title="Record inventory expense"
         description="Capture what you acquired, the rate paid, and how much has been paid to the supplier."
       />
-      <form action={save} className="grid max-w-5xl gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      <form
+        action={save}
+        className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]"
+      >
         <Card>
           <FormHeading
             title="Purchase details"
@@ -53,31 +65,53 @@ export default async function NewPurchase() {
           <div className="grid gap-5 md:grid-cols-2">
             <FormField label="Supplier">
               <select name="supplierId" required defaultValue="">
-                <option value="" disabled>Choose a supplier</option>
+                <option value="" disabled>
+                  Choose a supplier
+                </option>
                 {suppliers.map((x) => (
-                  <option value={x.id} key={x.id}>{x.name}</option>
+                  <option value={x.id} key={x.id}>
+                    {x.name}
+                  </option>
                 ))}
               </select>
             </FormField>
             <FormField label="Expense date">
-              <input name="date" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+              <input
+                name="date"
+                type="date"
+                defaultValue={new Date().toISOString().slice(0, 10)}
+              />
             </FormField>
             <FormField label="Inventory item">
               <select name="itemId" required defaultValue="">
-                <option value="" disabled>Choose an item</option>
+                <option value="" disabled>
+                  Choose an item
+                </option>
                 {items.map((x) => (
-                  <option value={x.id} key={x.id}>{x.name} ({x.unit})</option>
+                  <option value={x.id} key={x.id}>
+                    {x.name} ({x.unit})
+                  </option>
                 ))}
               </select>
             </FormField>
             <FormField label="Description" hint="Shown in the expense journal">
-              <input name="description" required placeholder="e.g. 25 kg flour bag" />
+              <input
+                name="description"
+                required
+                placeholder="e.g. 25 kg flour bag"
+              />
             </FormField>
             <FormField label="Quantity acquired">
-              <input name="quantity" required type="number" min="0.001" step=".001" defaultValue="1" />
+              <input name="quantity" required type="number" defaultValue="1" />
             </FormField>
             <FormField label="Acquisition rate per unit">
-              <input name="price" required type="number" min="0" step=".01" placeholder="0.00" />
+              <input
+                name="price"
+                required
+                type="number"
+                min="0"
+                placeholder="0.00"
+              />
             </FormField>
           </div>
         </Card>
@@ -97,18 +131,31 @@ export default async function NewPurchase() {
               </select>
             </FormField>
             <FormField label="Amount paid">
-              <input name="payment" type="number" min="0" step=".01" defaultValue="0" />
+              <input
+                name="payment"
+                type="number"
+                min="0"
+                step="1"
+                defaultValue="0"
+              />
             </FormField>
             <FormField label="Payment reference" hint="Optional">
-              <input name="reference" placeholder="Invoice or transaction number" />
+              <input
+                name="reference"
+                placeholder="Invoice or transaction number"
+              />
             </FormField>
             <FormField label="Notes" hint="Optional">
-              <textarea name="notes" rows={3} placeholder="Any additional details" />
+              <textarea
+                name="notes"
+                rows={3}
+                placeholder="Any additional details"
+              />
             </FormField>
             <Button className="w-full">Record inventory expense</Button>
           </div>
         </Card>
-        </form>
+      </form>
       <p className="mt-3 text-sm text-stone-500">
         Quantity and acquisition rate will appear against the inventory item.
         This does not calculate a stock balance.

@@ -1,7 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { productSchema } from '@/lib/validations';
-import { Button, Card, EmptyState, FormHeading, PageHeader } from '@/components/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  FormHeading,
+  PageHeader,
+} from '@/components/ui';
 import { DeleteProduct } from '@/components/delete-product';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
@@ -79,10 +85,10 @@ export default async function Products() {
             <input name="photo" type="file" accept="image/*" />
           </Label>
           <Label text="Retail price">
-            <input name="retailPrice" required type="number" step=".01" />
+            <input name="retailPrice" required type="number" min="0" />
           </Label>
           <Label text="Wholesale price">
-            <input name="wholesalePrice" type="number" step=".01" />
+            <input name="wholesalePrice" type="number" min="0" />
           </Label>
           <div className="flex items-end">
             <Button className="w-full">Save product</Button>
@@ -116,7 +122,7 @@ export default async function Products() {
                   <input
                     name="retailPrice"
                     type="number"
-                    step=".01"
+                    min="0"
                     defaultValue={String(x.retailPrice)}
                   />
                 </Label>
@@ -124,7 +130,7 @@ export default async function Products() {
                   <input
                     name="wholesalePrice"
                     type="number"
-                    step=".01"
+                    min="0"
                     defaultValue={
                       x.wholesalePrice ? String(x.wholesalePrice) : ''
                     }
@@ -140,11 +146,20 @@ export default async function Products() {
                 </button>
               </div>
             </form>
-            <div className="flex gap-2 px-4 pb-4"><DeleteProduct id={x.id} action={remove} /></div>
+            <div className="flex gap-2 px-4 pb-4">
+              <DeleteProduct id={x.id} action={remove} />
+            </div>
           </Card>
         ))}
       </div>
-      {!rows.length && <div className="mt-5"><EmptyState title="No products yet" description="Add your first product above to begin building a fast checkout catalogue." /></div>}
+      {!rows.length && (
+        <div className="mt-5">
+          <EmptyState
+            title="No products yet"
+            description="Add your first product above to begin building a fast checkout catalogue."
+          />
+        </div>
+      )}
     </>
   );
 }

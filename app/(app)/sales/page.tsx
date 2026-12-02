@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { Card, EmptyState, StatusBadge } from '@/components/ui';
+import { Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { money, outstanding } from '@/lib/utils';
 export default async function Sales() {
   const rows = await prisma.sale.findMany({
@@ -9,8 +9,8 @@ export default async function Sales() {
   });
   return (
     <>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Sales journal</h1>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <PageHeader eyebrow="Sales management" title="Sales journal" description="Review recorded sales, outstanding balances, and their payment status." />
         <Link
           className="rounded bg-amber-700 px-3 py-2 text-sm text-white"
           href="/sales/new"

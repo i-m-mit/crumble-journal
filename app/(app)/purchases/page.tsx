@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { Card, EmptyState, StatusBadge } from '@/components/ui';
+import { Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui';
 import { money, outstanding } from '@/lib/utils';
 export default async function Purchases() {
   const rows = await prisma.purchase.findMany({
@@ -9,13 +9,8 @@ export default async function Purchases() {
   });
   return (
     <>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Purchase expenses</h1>
-          <p className="mt-1 text-stone-600">
-            Record the quantity and rate paid when inventory is acquired.
-          </p>
-        </div>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <PageHeader eyebrow="Expense management" title="Purchase expenses" description="Record acquisition costs and keep an eye on supplier balances." />
         <Link
           className="rounded bg-amber-700 px-3 py-2 text-sm text-white"
           href="/purchases/new"

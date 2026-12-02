@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { saleSchema, purchaseSchema } from '../lib/validations';
+import { saleTotal } from '../lib/utils';
 describe('journal validation', () => {
   it('requires a sale item', () =>
     expect(() =>
@@ -22,4 +23,6 @@ describe('journal validation', () => {
         items: [{ id: 'p', description: 'x', quantity: -1, unitPrice: 3 }],
       }),
     ).toThrow());
+  it('calculates changed cart quantities correctly', () =>
+    expect(saleTotal([{ quantity: 10, unitPrice: 90, discount: 0 }])).toBe(900));
 });

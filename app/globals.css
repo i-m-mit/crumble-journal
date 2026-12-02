@@ -8,13 +8,16 @@
   }
 
   input,
-  select,
+  select {
+    @apply mt-0 h-10 w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm shadow-sm outline-none transition placeholder:text-stone-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-100;
+  }
+
   textarea {
-    @apply mt-1 w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm shadow-sm outline-none transition placeholder:text-stone-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-100;
+    @apply mt-0 w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm shadow-sm outline-none transition placeholder:text-stone-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-100;
   }
 
   label {
-    @apply grid gap-0 text-sm font-semibold text-stone-700
+    @apply grid gap-1 text-sm font-semibold leading-5 text-stone-700
   }
 
   button {

@@ -45,10 +45,12 @@ export default async function Customers({ searchParams }: { searchParams: Promis
           <FormField label="Phone number" hint="Optional">
             <input name="phone" type="tel" placeholder="e.g. +91 98765 43210" />
           </FormField>
-          <FormField label="Email address" hint="Optional">
-            <input name="email" type="email" placeholder="e.g. priya@example.com" />
-          </FormField>
-          <div className="flex items-end">
+          <div className="md:col-span-2">
+            <FormField label="Email address" hint="Optional">
+              <input name="email" type="email" placeholder="e.g. priya@example.com" />
+            </FormField>
+          </div>
+          <div className="flex items-end md:col-span-2">
             <Button className="w-full md:w-auto">Save customer</Button>
           </div>
         </form>

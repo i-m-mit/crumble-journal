@@ -1,7 +1,8 @@
 'use client';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useEffect, useMemo } from 'react';
 import { EmptyState } from '@/components/ui';
+import { saleTotal } from '@/lib/utils';
 type Product = {
   id: string;
   name: string;
@@ -54,30 +55,39 @@ export function SaleCart({
     name: 'items',
     keyName: 'fieldId',
   });
-  const type = watch('type'),
-    items = watch('items'),
-    discount = Number(watch('discount') || 0);
+  const type = useWatch({ control, name: 'type' });
+  const items = useWatch({ control, name: 'items' }) || [];
+  const payments = useWatch({ control, name: 'payments' }) || [];
+  const discount = Number(useWatch({ control, name: 'discount' }) || 0);
   const total = useMemo(
-    () =>
-      Math.max(
-        0,
-        items.reduce(
-          (n, x) =>
-            n +
-            Number(x.quantity || 0) * Number(x.unitPrice || 0) -
-            Number(x.discount || 0),
-          0,
-        ) - discount,
-      ),
+    () => saleTotal(items, discount),
     [items, discount],
   );
-  const paid = Number(watch('payments.0.amount') || 0);
+  const paid = Number(payments[0]?.amount || 0);
   useEffect(() => {
     fields.forEach((field, index) => {
       const product = products.find((p) => p.id === field.id);
-      if (product) setValue(`items.${index}.unitPrice`, Number(type === 'WHOLESALE' && product.wholesalePrice ? product.wholesalePrice : product.retailPrice));
+      if (product)
+        setValue(
+          `items.${index}.unitPrice`,
+          Number(
+            type === 'WHOLESALE' && product.wholesalePrice
+              ? product.wholesalePrice
+              : product.retailPrice,
+          ),
+        );
     });
   }, [type, fields, products, setValue]);
+  function updateItem(
+    index: number,
+    key: 'quantity' | 'unitPrice' | 'discount',
+    value: string,
+  ) {
+    setValue(`items.${index}.${key}`, Number(value) || 0, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }
   function add(p: Product) {
     const index = fields.findIndex((x) => x.id === p.id);
     if (index > -1) {
@@ -108,18 +118,18 @@ export function SaleCart({
       <input
         type="hidden"
         name="payments"
-        value={JSON.stringify(watch('payments'))}
+        value={JSON.stringify(payments)}
       />
       <section>
-        <div className="mb-8 flex flex-wrap gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
-          <label>
+        <div className="mb-8 grid w-full gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:grid-cols-3">
+          <label className="w-full">
             Sale type
             <select {...register('type')}>
               <option value="RETAIL">Retail</option>
               <option value="WHOLESALE">Wholesale</option>
             </select>
           </label>
-          <label>
+          <label className="w-full">
             Customer
             <select {...register('customerId')}>
               <option value="">Walk-in customer</option>
@@ -130,7 +140,7 @@ export function SaleCart({
               ))}
             </select>
           </label>
-          <label>
+          <label className="w-full">
             Sale date
             <input type="date" {...register('date')} />
           </label>
@@ -146,40 +156,47 @@ export function SaleCart({
             {products.length} products
           </span>
         </div>
-        {!products.length ? <EmptyState title="Your catalogue is empty" description="Add products first, then come back here to record a sale." /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((p) => (
-            <button
-              type="button"
-              onClick={() => add(p)}
-              className="group overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg"
-              key={p.id}
-            >
-              {p.imageUrl ? (
-                <img
-                  alt=""
-                  src={p.imageUrl}
-                  className="h-36 w-full object-cover"
-                />
-              ) : (
-                <div className="h-36 bg-gradient-to-br from-amber-100 via-orange-50 to-stone-100" />
-              )}
-              <span className="block p-4">
-                <span className="flex justify-between gap-3 font-semibold">
-                  <span>{p.name}</span>
-                  <span>
-                    ₹
-                    {type === 'WHOLESALE' && p.wholesalePrice
-                      ? p.wholesalePrice
-                      : p.retailPrice}
+        {!products.length ? (
+          <EmptyState
+            title="Your catalogue is empty"
+            description="Add products first, then come back here to record a sale."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {products.map((p) => (
+              <button
+                type="button"
+                onClick={() => add(p)}
+                className="group overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg"
+                key={p.id}
+              >
+                {p.imageUrl ? (
+                  <img
+                    alt=""
+                    src={p.imageUrl}
+                    className="h-36 w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-36 bg-gradient-to-br from-amber-100 via-orange-50 to-stone-100" />
+                )}
+                <span className="block p-4">
+                  <span className="flex justify-between gap-3 font-semibold">
+                    <span>{p.name}</span>
+                    <span>
+                      ₹
+                      {type === 'WHOLESALE' && p.wholesalePrice
+                        ? p.wholesalePrice
+                        : p.retailPrice}
+                    </span>
+                  </span>
+                  <span className="mt-3 block rounded-lg bg-stone-900 px-3 py-2 text-center text-sm font-semibold text-white group-hover:bg-amber-700">
+                    Add to cart
                   </span>
                 </span>
-                <span className="mt-3 block rounded-lg bg-stone-900 px-3 py-2 text-center text-sm font-semibold text-white group-hover:bg-amber-700">
-                  Add to cart
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-5 shadow-xl 2xl:sticky 2xl:top-6">
         <div className="mb-4 flex items-center justify-between">
@@ -208,35 +225,44 @@ export function SaleCart({
                   Remove
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-3">
                 <label className="text-xs text-stone-500">
                   Qty
                   <input
                     type="number"
-                    step=".001"
-                    {...register(`items.${i}.quantity`, {
-                      valueAsNumber: true,
-                    })}
+                    min="1"
+                    step="1"
+                    className="tabular-nums"
+                    value={items[i]?.quantity ?? 0}
+                    onChange={(event) =>
+                      updateItem(i, 'quantity', event.target.value)
+                    }
                   />
                 </label>
                 <label className="text-xs text-stone-500">
-                  Price
+                  Unit price
                   <input
                     type="number"
-                    step=".01"
-                    {...register(`items.${i}.unitPrice`, {
-                      valueAsNumber: true,
-                    })}
+                    min="0"
+                    step="1"
+                    className="text-right tabular-nums"
+                    value={items[i]?.unitPrice ?? 0}
+                    onChange={(event) =>
+                      updateItem(i, 'unitPrice', event.target.value)
+                    }
                   />
                 </label>
                 <label className="text-xs text-stone-500">
-                  Off
+                  Discount
                   <input
                     type="number"
-                    step=".01"
-                    {...register(`items.${i}.discount`, {
-                      valueAsNumber: true,
-                    })}
+                    min="0"
+                    step="1"
+                    className="text-right tabular-nums"
+                    value={items[i]?.discount ?? 0}
+                    onChange={(event) =>
+                      updateItem(i, 'discount', event.target.value)
+                    }
                   />
                 </label>
               </div>
@@ -248,7 +274,8 @@ export function SaleCart({
             Order discount
             <input
               type="number"
-              step=".01"
+              min="0"
+              step="1"
               {...register('discount', { valueAsNumber: true })}
             />
           </label>
@@ -267,7 +294,8 @@ export function SaleCart({
               Amount paid
               <input
                 type="number"
-                step=".01"
+                min="0"
+                step="1"
                 {...register('payments.0.amount', { valueAsNumber: true })}
               />
             </label>
@@ -282,10 +310,21 @@ export function SaleCart({
           </label>
         </div>
         <div className="mt-5 flex items-center justify-between rounded-xl bg-stone-900 px-4 py-3 text-white">
-          <span className="text-sm">Total due</span>
-          <strong className="text-xl">₹{total.toFixed(2)}</strong>
+          <div>
+            <p className="text-sm font-medium">Total due</p>
+            <p className="mt-0.5 text-xs text-stone-400">
+              {paid >= total ? 'Paid in full' : 'Balance remaining'}
+            </p>
+          </div>
+          <div className="text-right">
+            <strong className="block text-xl tabular-nums">₹{total.toFixed(2)}</strong>
+            <span className="text-xs text-stone-400 tabular-nums">
+              {paid >= total
+                ? `Paid: ₹${paid.toFixed(2)}`
+                : `Due: ₹${(total - paid).toFixed(2)}`}
+            </span>
+          </div>
         </div>
-        <p className="mt-2 text-right text-sm text-stone-500">{paid >= total ? 'Paid in full' : `Balance due: ₹${(total - paid).toFixed(2)}`}</p>
         <button
           disabled={!fields.length}
           className="mt-3 w-full bg-amber-700 text-white hover:bg-amber-800"

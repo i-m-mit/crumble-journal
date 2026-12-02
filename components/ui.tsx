@@ -92,10 +92,10 @@ export function FormField({
   children: ReactNode;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-stone-700">
+    <label className="grid grid-rows-[1.25rem_auto_1rem] items-start gap-1 text-sm font-semibold leading-5 text-stone-700">
       <span>{label}</span>
       {children}
-      {hint && <span className="text-xs font-normal text-stone-500">{hint}</span>}
+      <span className="min-h-4 text-xs font-normal text-stone-500">{hint || '\u00a0'}</span>
     </label>
   );
 }
