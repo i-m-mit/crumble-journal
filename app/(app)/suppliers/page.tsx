@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { Button, Card, FormField, FormHeading, PageHeader } from '@/components/ui';
 export default async function Suppliers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = (await searchParams).q?.trim() || '';
-  const rows = await prisma.supplier.findMany({ where: q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { contactName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }, { email: { contains: q, mode: 'insensitive' } }] } : undefined, orderBy: { name: 'asc' } });
+  const rows = await prisma.supplier.findMany({ where: q ? { OR: [{ name: { contains: q } }, { contactName: { contains: q } }, { phone: { contains: q } }, { email: { contains: q } }] } : undefined, orderBy: { name: 'asc' } });
   async function add(f: FormData) {
     'use server';
     await prisma.supplier.create({

@@ -9,6 +9,8 @@
     "test": "vitest run",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "setup": "npm run prisma:generate && prisma migrate deploy",
+    "local": "npm run setup && npm run build && npm start",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

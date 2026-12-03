@@ -14,21 +14,25 @@ Owner-only bakery sales and purchase-expense journal. It records commercial acti
 
 There are no GST calculations, stock balances, stock deductions, recipes, inventory consumption, or microservices.
 
-## Start with Docker
+## Start locally (Windows)
 
-1. Copy `.env.example` to `.env` and set a secure `AUTH_SECRET` plus owner credentials.
-2. Run `docker compose up --build`.
-3. Open `http://localhost:3000` and sign in with `OWNER_EMAIL` / `OWNER_PASSWORD`.
+1. Install the current Node.js LTS release from [nodejs.org](https://nodejs.org/).
+2. Double-click `start-crumb-journal.cmd`.
+3. On first launch, it opens `.env`. Set `AUTH_SECRET`, `OWNER_EMAIL`, and `OWNER_PASSWORD`, save the file, and run the launcher again.
+4. The launcher installs the app, creates the local SQLite database, and opens `http://localhost:3000`.
+
+Keep the launcher window open while using the journal. Your data is stored locally in `prisma/dev.db`; back up that file periodically.
 
 ## Local development
 
 ```bash
 npm install
 cp .env.example .env
-npx prisma migrate dev --name initial
-npm run db:seed
+npm run setup
 npm run dev
 ```
+
+`npm run db:seed` is optional and adds sample products, inventory items, and suppliers.
 
 Run `npm test` and `npm run build` before deployment.
 

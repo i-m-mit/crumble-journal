@@ -1,34 +1,14 @@
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 async function main() {
-  await prisma.product.createMany({
-    data: [
-      {
-        name: 'Sourdough Loaf',
-        sku: 'BRD-001',
-        retailPrice: 180,
-        wholesalePrice: 150,
-      },
-      {
-        name: 'Butter Croissant',
-        sku: 'PAS-001',
-        retailPrice: 90,
-        wholesalePrice: 75,
-      },
-    ],
-    skipDuplicates: true,
-  });
-  await prisma.inventoryItem.createMany({
-    data: [
-      { name: 'Bread flour', unit: 'kg' },
-      { name: 'Butter', unit: 'kg' },
-    ],
-    skipDuplicates: true,
-  });
-  await prisma.supplier.createMany({
-    data: [{ name: 'Local Mills' }, { name: 'Dairy Direct' }],
-    skipDuplicates: true,
-  });
+  await Promise.all([
+    prisma.product.upsert({ where: { name: 'Sourdough Loaf' }, update: {}, create: { name: 'Sourdough Loaf', sku: 'BRD-001', retailPrice: 180, wholesalePrice: 150 } }),
+    prisma.product.upsert({ where: { name: 'Butter Croissant' }, update: {}, create: { name: 'Butter Croissant', sku: 'PAS-001', retailPrice: 90, wholesalePrice: 75 } }),
+    prisma.inventoryItem.upsert({ where: { name: 'Bread flour' }, update: {}, create: { name: 'Bread flour', unit: 'kg' } }),
+    prisma.inventoryItem.upsert({ where: { name: 'Butter' }, update: {}, create: { name: 'Butter', unit: 'kg' } }),
+    prisma.supplier.upsert({ where: { name: 'Local Mills' }, update: {}, create: { name: 'Local Mills' } }),
+    prisma.supplier.upsert({ where: { name: 'Dairy Direct' }, update: {}, create: { name: 'Dairy Direct' } }),
+  ]);
   console.log('Seeded sample masters');
 }
 main().finally(() => prisma.$disconnect());

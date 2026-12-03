@@ -11,8 +11,10 @@ export async function createSale(input: unknown) {
   const paid = v.payments.reduce((n, x) => n + x.amount, 0);
   if (paid > total) throw new Error('Payments cannot exceed total');
   return prisma.$transaction(async (tx) => {
+    const last = await tx.sale.aggregate({ _max: { number: true } });
     const sale = await tx.sale.create({
       data: {
+        number: (last._max.number || 0) + 1,
         type: v.type,
         customerId: v.customerId || null,
         date: v.date,
@@ -51,8 +53,10 @@ export async function createPurchase(input: unknown) {
   const paid = v.payments.reduce((n, x) => n + x.amount, 0);
   if (paid > total) throw new Error('Payments cannot exceed total');
   return prisma.$transaction(async (tx) => {
+    const last = await tx.purchase.aggregate({ _max: { number: true } });
     const p = await tx.purchase.create({
       data: {
+        number: (last._max.number || 0) + 1,
         supplierId: v.supplierId,
         date: v.date,
         total,

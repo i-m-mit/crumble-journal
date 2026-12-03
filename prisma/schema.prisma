@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -30,8 +30,8 @@ model Product {
   name           String     @unique
   sku            String?    @unique
   imageUrl       String?
-  retailPrice    Decimal    @db.Decimal(12, 2)
-  wholesalePrice Decimal?   @db.Decimal(12, 2)
+  retailPrice    Decimal
+  wholesalePrice Decimal?
   active         Boolean    @default(true)
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
@@ -71,14 +71,14 @@ model Supplier {
 
 model Sale {
   id                 String        @id @default(cuid())
-  number             Int           @unique @default(autoincrement())
+  number             Int           @unique
   type               SaleType
   customerId         String?
   customer           Customer?     @relation(fields: [customerId], references: [id])
   date               DateTime      @default(now())
-  subtotal           Decimal       @db.Decimal(12, 2)
-  discount           Decimal       @default(0) @db.Decimal(12, 2)
-  total              Decimal       @db.Decimal(12, 2)
+  subtotal           Decimal
+  discount           Decimal       @default(0)
+  total              Decimal
   status             JournalStatus @default(ACTIVE)
   notes              String?
   cancelledAt        DateTime?
@@ -96,10 +96,10 @@ model SaleItem {
   productId   String
   product     Product @relation(fields: [productId], references: [id])
   description String
-  quantity    Decimal @db.Decimal(12, 3)
-  unitPrice   Decimal @db.Decimal(12, 2)
-  discount    Decimal @default(0) @db.Decimal(12, 2)
-  lineTotal   Decimal @db.Decimal(12, 2)
+  quantity    Decimal
+  unitPrice   Decimal
+  discount    Decimal @default(0)
+  lineTotal   Decimal
 }
 
 model SalePayment {
@@ -107,18 +107,18 @@ model SalePayment {
   saleId    String
   sale      Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
   method    PaymentMethod
-  amount    Decimal       @db.Decimal(12, 2)
+  amount    Decimal
   paidAt    DateTime      @default(now())
   reference String?
 }
 
 model Purchase {
   id                 String            @id @default(cuid())
-  number             Int               @unique @default(autoincrement())
+  number             Int               @unique
   supplierId         String
   supplier           Supplier          @relation(fields: [supplierId], references: [id])
   date               DateTime          @default(now())
-  total              Decimal           @db.Decimal(12, 2)
+  total              Decimal
   status             JournalStatus     @default(ACTIVE)
   notes              String?
   cancelledAt        DateTime?
@@ -136,9 +136,9 @@ model PurchaseItem {
   inventoryItemId String
   inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
   description     String
-  quantity        Decimal       @db.Decimal(12, 3)
-  unitPrice       Decimal       @db.Decimal(12, 2)
-  lineTotal       Decimal       @db.Decimal(12, 2)
+  quantity        Decimal
+  unitPrice       Decimal
+  lineTotal       Decimal
 }
 
 model PurchasePayment {
@@ -146,7 +146,7 @@ model PurchasePayment {
   purchaseId String
   purchase   Purchase      @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
   method     PaymentMethod
-  amount     Decimal       @db.Decimal(12, 2)
+  amount     Decimal
   paidAt     DateTime      @default(now())
   reference  String?
 }
