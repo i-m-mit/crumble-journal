@@ -14,14 +14,29 @@ Owner-only bakery sales and purchase-expense journal. It records commercial acti
 
 There are no GST calculations, stock balances, stock deductions, recipes, inventory consumption, or microservices.
 
-## Start locally (Windows)
+## Start the website (Windows)
 
-1. Install the current Node.js LTS release from [nodejs.org](https://nodejs.org/).
-2. Double-click `start-crumb-journal.cmd`.
-3. On first launch, it opens `.env`. Set `AUTH_SECRET`, `OWNER_EMAIL`, and `OWNER_PASSWORD`, save the file, and run the launcher again.
-4. The launcher installs the app, creates the local SQLite database, and opens `http://localhost:3000`.
+1. Download or copy the `crumble-journal` folder to the computer that will use it.
+2. Install the current Node.js LTS release from [nodejs.org](https://nodejs.org/). This is a one-time requirement.
+3. Double-click `start-crumb-journal.cmd` in the project folder.
+4. On the first launch, the launcher opens `.env` in Notepad. Set a private `AUTH_SECRET`, `OWNER_EMAIL`, and `OWNER_PASSWORD`, then save and close the file.
+5. Double-click `start-crumb-journal.cmd` again. The first full start installs the app and creates the local SQLite database; it may take a few minutes.
+6. When the browser opens, visit [http://localhost:3000](http://localhost:3000) and sign in with the email and password from `.env`.
 
-Keep the launcher window open while using the journal. Your data is stored locally in `prisma/dev.db`; back up that file periodically.
+Keep the launcher window open while using the journal. Your data is stored locally in `prisma/dev.db`; back up that file periodically. To stop the website, close the launcher window.
+
+## Start from a terminal
+
+For macOS, Linux, or developers on Windows:
+
+```bash
+npm install
+cp .env.example .env
+# Set AUTH_SECRET, OWNER_EMAIL, and OWNER_PASSWORD in .env
+npm run local
+```
+
+Then open [http://localhost:3000](http://localhost:3000). On Windows Command Prompt, use `copy .env.example .env` instead of `cp`.
 
 ## Local development
 
