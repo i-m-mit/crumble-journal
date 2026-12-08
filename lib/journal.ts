@@ -149,3 +149,19 @@ export async function updateJournalDetails(
   revalidatePath(kind === 'sale' ? '/sales' : '/purchases');
   revalidatePath(`${kind === 'sale' ? '/sales' : '/purchases'}/${id}`);
 }
+
+export async function resetAllRecords() {
+  await prisma.$transaction([
+    prisma.auditLog.deleteMany(),
+    prisma.salePayment.deleteMany(),
+    prisma.purchasePayment.deleteMany(),
+    prisma.saleItem.deleteMany(),
+    prisma.purchaseItem.deleteMany(),
+    prisma.sale.deleteMany(),
+    prisma.purchase.deleteMany(),
+    prisma.product.deleteMany(),
+    prisma.inventoryItem.deleteMany(),
+    prisma.customer.deleteMany(),
+    prisma.supplier.deleteMany(),
+  ]);
+}
