@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { purchaseSchema, saleSchema } from '@/lib/validations';
+import { paymentReceiptSchema, purchaseSchema, saleSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 export async function createSale(input: unknown) {
   const v = saleSchema.parse(input);
@@ -148,6 +148,41 @@ export async function updateJournalDetails(
   }
   revalidatePath(kind === 'sale' ? '/sales' : '/purchases');
   revalidatePath(`${kind === 'sale' ? '/sales' : '/purchases'}/${id}`);
+}
+
+export async function recordSalePayment(id: string, input: unknown) {
+  const payment = paymentReceiptSchema.parse(input);
+  await prisma.$transaction(async (tx) => {
+    const sale = await tx.sale.findUnique({
+      where: { id },
+      select: { total: true, status: true, payments: { select: { amount: true } } },
+    });
+    if (!sale) throw new Error('Sale not found');
+    if (sale.status !== 'ACTIVE') throw new Error('Payments cannot be added to a cancelled sale');
+
+    const paid = sale.payments.reduce((sum, item) => sum + Number(item.amount), 0);
+    const remaining = Number(sale.total) - paid;
+    if (payment.amount > remaining) {
+      throw new Error('Payment cannot exceed the outstanding balance');
+    }
+
+    const recorded = await tx.salePayment.create({
+      data: { saleId: id, ...payment, reference: payment.reference || null },
+    });
+    await tx.auditLog.create({
+      data: {
+        entityType: 'SALE',
+        entityId: id,
+        action: 'PAYMENT_RECORDED',
+        saleId: id,
+        details: { amount: payment.amount, method: payment.method },
+      },
+    });
+    return recorded;
+  });
+  revalidatePath('/');
+  revalidatePath('/sales');
+  revalidatePath(`/sales/${id}`);
 }
 
 export async function resetAllRecords() {

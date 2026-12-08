@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { saleSchema, purchaseSchema } from '../lib/validations';
+import { paymentReceiptSchema, saleSchema, purchaseSchema } from '../lib/validations';
 import { saleTotal } from '../lib/utils';
 describe('journal validation', () => {
   it('requires a sale item', () =>
@@ -22,6 +22,10 @@ describe('journal validation', () => {
         date: new Date(),
         items: [{ id: 'p', description: 'x', quantity: -1, unitPrice: 3 }],
       }),
+    ).toThrow());
+  it('requires a positive recorded payment', () =>
+    expect(() =>
+      paymentReceiptSchema.parse({ method: 'CASH', amount: 0 }),
     ).toThrow());
   it('calculates changed cart quantities correctly', () =>
     expect(saleTotal([{ quantity: 10, unitPrice: 90, discount: 0 }])).toBe(900));

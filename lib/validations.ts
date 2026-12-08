@@ -1,5 +1,10 @@
 import { z } from 'zod';
 const money = z.coerce.number().nonnegative();
+export const paymentReceiptSchema = z.object({
+  method: z.enum(['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'OTHER']),
+  amount: z.coerce.number().positive(),
+  reference: z.string().trim().optional(),
+});
 export const productSchema = z.object({
   name: z.string().min(2),
   sku: z.string().optional(),

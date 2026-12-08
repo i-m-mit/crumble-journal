@@ -12,8 +12,14 @@ export default async function Dashboard() {
       where: { status: 'ACTIVE' },
       _sum: { total: true },
     }),
-    prisma.salePayment.aggregate({ _sum: { amount: true } }),
-    prisma.purchasePayment.aggregate({ _sum: { amount: true } }),
+    prisma.salePayment.aggregate({
+      where: { sale: { status: 'ACTIVE' } },
+      _sum: { amount: true },
+    }),
+    prisma.purchasePayment.aggregate({
+      where: { purchase: { status: 'ACTIVE' } },
+      _sum: { amount: true },
+    }),
     prisma.sale.findMany({
       take: 5,
       orderBy: { createdAt: 'desc' },
