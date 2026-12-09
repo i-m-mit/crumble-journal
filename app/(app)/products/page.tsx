@@ -105,10 +105,10 @@ export default async function Products() {
             <input name="photo" type="file" accept="image/*" />
           </Label>
           <Label text="Retail price">
-            <input name="retailPrice" required type="number" min="0" />
+            <input name="retailPrice" required type="number" min="0" step="0.01" inputMode="decimal" />
           </Label>
           <Label text="Wholesale price">
-            <input name="wholesalePrice" type="number" min="0" />
+            <input name="wholesalePrice" type="number" min="0" step="0.01" inputMode="decimal" />
           </Label>
           <div className="flex items-end">
             <Button className="w-full">Save product</Button>
@@ -162,6 +162,8 @@ export default async function Products() {
                     name="retailPrice"
                     type="number"
                     min="0"
+                    step="0.01"
+                    inputMode="decimal"
                     defaultValue={String(x.retailPrice)}
                   />
                 </Label>
@@ -170,6 +172,8 @@ export default async function Products() {
                     name="wholesalePrice"
                     type="number"
                     min="0"
+                    step="0.01"
+                    inputMode="decimal"
                     defaultValue={
                       x.wholesalePrice ? String(x.wholesalePrice) : ''
                     }

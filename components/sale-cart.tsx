@@ -288,7 +288,8 @@ export function SaleCart({
                   <input
                     type="number"
                     min="0"
-                    step="1"
+                    step="0.01"
+                    inputMode="decimal"
                     className="text-right tabular-nums"
                     value={items[i]?.unitPrice ?? 0}
                     onChange={(event) =>
@@ -301,7 +302,8 @@ export function SaleCart({
                   <input
                     type="number"
                     min="0"
-                    step="1"
+                    step="0.01"
+                    inputMode="decimal"
                     className="text-right tabular-nums"
                     value={items[i]?.discount ?? 0}
                     onChange={(event) =>
@@ -319,7 +321,8 @@ export function SaleCart({
             <input
               type="number"
               min="0"
-              step="1"
+              step="0.01"
+              inputMode="decimal"
               {...register('discount', { valueAsNumber: true })}
             />
           </label>

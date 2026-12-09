@@ -57,7 +57,7 @@ export function PurchaseForm({
             <input name="quantity" required type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(Number(event.target.value) || 0)} />
           </FormField>
           <FormField label="Acquisition rate per unit">
-            <input name="price" required type="number" min="0" step="1" value={rate || ''} onChange={(event) => setRate(Number(event.target.value) || 0)} placeholder="0" className="text-right tabular-nums" />
+            <input name="price" required type="number" min="0" step="0.01" inputMode="decimal" value={rate || ''} onChange={(event) => setRate(Number(event.target.value) || 0)} placeholder="0.00" className="text-right tabular-nums" />
           </FormField>
         </div>
       </Card>
