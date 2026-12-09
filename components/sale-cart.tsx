@@ -9,9 +9,11 @@ type Product = {
   retailPrice: string;
   wholesalePrice: string | null;
   imageUrl: string | null;
+  productTypeId: string | null;
   productTypeName: string | null;
 };
 type Customer = { id: string; name: string };
+type ProductType = { id: string; name: string };
 type Values = {
   type: 'RETAIL' | 'WHOLESALE';
   customerId: string;
@@ -34,10 +36,12 @@ type Values = {
 export function SaleCart({
   products,
   customers,
+  productTypes,
   submit,
 }: {
   products: Product[];
   customers: Customer[];
+  productTypes: ProductType[];
   submit: (data: FormData) => void;
 }) {
   const { register, control, watch, setValue } = useForm<Values>({
@@ -66,7 +70,20 @@ export function SaleCart({
   );
   const paid = Number(payments[0]?.amount || 0);
   const [paidInFull, setPaidInFull] = useState(false);
+  const [selectedProductType, setSelectedProductType] = useState('ALL');
   const isPaid = total > 0 && paid >= total;
+  const productSections = useMemo(() => {
+    const sections = productTypes.map((productType) => ({
+      id: productType.id,
+      name: productType.name,
+      products: products.filter((product) => product.productTypeId === productType.id),
+    }));
+    const uncategorised = products.filter((product) => !product.productTypeId);
+    if (uncategorised.length) {
+      sections.push({ id: 'OTHER', name: 'Other products', products: uncategorised });
+    }
+    return sections.filter((section) => section.products.length);
+  }, [products, productTypes]);
   useEffect(() => {
     fields.forEach((field, index) => {
       const product = products.find((p) => p.id === field.id);
@@ -116,6 +133,32 @@ export function SaleCart({
       ),
       discount: 0,
     });
+  }
+  function productCard(p: Product) {
+    return (
+      <button
+        type="button"
+        onClick={() => add(p)}
+        className="group overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg"
+        key={p.id}
+      >
+        {p.imageUrl ? (
+          <img alt="" src={p.imageUrl} className="h-36 w-full object-cover" />
+        ) : (
+          <div className="h-36 bg-gradient-to-br from-amber-100 via-orange-50 to-stone-100" />
+        )}
+        <span className="block p-4">
+          <span className="flex justify-between gap-3 font-semibold">
+            <span>{p.name}</span>
+            <span>₹{type === 'WHOLESALE' && p.wholesalePrice ? p.wholesalePrice : p.retailPrice}</span>
+          </span>
+          {p.productTypeName && <span className="mt-1 block text-xs text-stone-500">{p.productTypeName}</span>}
+          <span className="mt-3 block rounded-lg bg-stone-900 px-3 py-2 text-center text-sm font-semibold text-white group-hover:bg-amber-700">
+            Add to cart
+          </span>
+        </span>
+      </button>
+    );
   }
   return (
     <form
@@ -170,42 +213,32 @@ export function SaleCart({
             description="Add products first, then come back here to record a sale."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {products.map((p) => (
-              <button
-                type="button"
-                onClick={() => add(p)}
-                className="group overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg"
-                key={p.id}
-              >
-                {p.imageUrl ? (
-                  <img
-                    alt=""
-                    src={p.imageUrl}
-                    className="h-36 w-full object-cover"
-                  />
-                ) : (
-                  <div className="h-36 bg-gradient-to-br from-amber-100 via-orange-50 to-stone-100" />
-                )}
-                <span className="block p-4">
-                  <span className="flex justify-between gap-3 font-semibold">
-                    <span>{p.name}</span>
-                    <span>
-                      ₹
-                      {type === 'WHOLESALE' && p.wholesalePrice
-                        ? p.wholesalePrice
-                        : p.retailPrice}
-                    </span>
-                  </span>
-                  {p.productTypeName && (
-                    <span className="mt-1 block text-xs text-stone-500">{p.productTypeName}</span>
-                  )}
-                  <span className="mt-3 block rounded-lg bg-stone-900 px-3 py-2 text-center text-sm font-semibold text-white group-hover:bg-amber-700">
-                    Add to cart
-                  </span>
-                </span>
-              </button>
-            ))}
+          <div className="grid gap-5 lg:grid-cols-[190px_minmax(0,1fr)]">
+            <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-3 lg:sticky lg:top-6">
+              <details open>
+                <summary className="cursor-pointer px-2 py-1 text-sm font-bold text-stone-800">Browse categories</summary>
+                <div className="mt-3 grid gap-1">
+                  <button type="button" onClick={() => setSelectedProductType('ALL')} className={selectedProductType === 'ALL' ? 'bg-amber-100 text-amber-950' : 'hover:bg-stone-100'}>
+                    All products <span className="float-right text-xs">{products.length}</span>
+                  </button>
+                  {productSections.map((section) => (
+                    <button type="button" key={section.id} onClick={() => setSelectedProductType(section.id)} className={selectedProductType === section.id ? 'bg-amber-100 text-amber-950' : 'hover:bg-stone-100'}>
+                      {section.name} <span className="float-right text-xs">{section.products.length}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </aside>
+            <div className="grid gap-7">
+              {productSections
+                .filter((section) => selectedProductType === 'ALL' || section.id === selectedProductType)
+                .map((section) => (
+                  <section key={section.id}>
+                    <h3 className="mb-3 text-lg font-bold text-stone-800">{section.name}</h3>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{section.products.map(productCard)}</div>
+                  </section>
+                ))}
+            </div>
           </div>
         )}
       </section>

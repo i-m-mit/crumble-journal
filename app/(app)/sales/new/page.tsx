@@ -3,13 +3,14 @@ import { createSale } from '@/lib/journal';
 import { redirect } from 'next/navigation';
 import { SaleCart } from '@/components/sale-cart';
 export default async function NewSale() {
-  const [products, customers] = await Promise.all([
+  const [products, customers, productTypes] = await Promise.all([
     prisma.product.findMany({
       where: { active: true },
       orderBy: { name: 'asc' },
       include: { productType: true },
     }),
     prisma.customer.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
+    prisma.productType.findMany({ orderBy: { name: 'asc' } }),
   ]);
   async function save(f: FormData) {
     'use server';
@@ -39,8 +40,10 @@ export default async function NewSale() {
           ...x,
           retailPrice: String(x.retailPrice),
           wholesalePrice: x.wholesalePrice ? String(x.wholesalePrice) : null,
+          productTypeId: x.productTypeId,
           productTypeName: x.productType?.name || null,
         }))}
+        productTypes={productTypes}
         customers={customers}
         submit={save}
       />
