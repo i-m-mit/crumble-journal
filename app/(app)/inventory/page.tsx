@@ -2,9 +2,11 @@ import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { Button, Card, FormField, FormHeading, PageHeader } from '@/components/ui';
 import { money } from '@/lib/utils';
-export default async function Inventory() {
+export default async function Inventory({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim() || '';
   const rows = await prisma.inventoryItem.findMany({
     orderBy: { name: 'asc' },
+    where: q ? { OR: [{ name: { contains: q } }, { unit: { contains: q } }] } : undefined,
     include: {
       purchaseItems: {
         include: {
@@ -55,9 +57,7 @@ export default async function Inventory() {
               Based on active inventory expense entries.
             </p>
           </div>
-          <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">
-            {rows.length} items
-          </span>
+          <div className="flex flex-wrap items-center gap-3"><form className="flex gap-2"><input name="q" defaultValue={q} placeholder="Search inventory" aria-label="Search inventory" className="mt-0 w-48" /><button className="border border-stone-300 text-stone-700">Search</button></form>{q && <a className="text-sm text-amber-800 underline" href="/inventory">Clear</a>}<span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-800">{rows.length} items</span></div>
         </div>
         <table className="w-full text-left text-sm">
           <thead>
@@ -107,7 +107,7 @@ export default async function Inventory() {
           </tbody>
         </table>
         {!rows.length && (
-          <p className="p-2 text-sm text-stone-500">No inventory items yet.</p>
+          <p className="p-2 text-sm text-stone-500">{q ? 'No matching inventory items.' : 'No inventory items yet.'}</p>
         )}
         <p className="mt-3 text-xs text-stone-500">
           Quantity and acquisition rates come from active purchase expense

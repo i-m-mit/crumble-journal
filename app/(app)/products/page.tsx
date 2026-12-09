@@ -21,11 +21,13 @@ async function savePhoto(file: File) {
   await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
   return `/uploads/${name}`;
 }
-export default async function Products() {
+export default async function Products({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = (await searchParams).q?.trim() || '';
   const [rows, productTypes] = await Promise.all([
     prisma.product.findMany({
       orderBy: { name: 'asc' },
       include: { productType: true },
+      where: q ? { OR: [{ name: { contains: q } }, { sku: { contains: q } }, { productType: { name: { contains: q } } }] } : undefined,
     }),
     prisma.productType.findMany({ orderBy: { name: 'asc' } }),
   ]);
@@ -115,6 +117,11 @@ export default async function Products() {
           </div>
         </form>
       </Card>
+      <form className="mt-5 flex flex-wrap gap-2">
+        <input name="q" defaultValue={q} placeholder="Search products, SKU, or category" aria-label="Search products" className="w-full sm:w-80" />
+        <button className="bg-stone-800 text-white">Search</button>
+        {q && <a className="px-3 py-2 text-sm text-amber-800 underline" href="/products">Clear</a>}
+      </form>
       <Card className="mt-5">
         <FormHeading title="Product types" description="Use the built-in categories or add a custom type for your catalogue." />
         <div className="mb-4 flex flex-wrap gap-2">
@@ -198,8 +205,8 @@ export default async function Products() {
       {!rows.length && (
         <div className="mt-5">
           <EmptyState
-            title="No products yet"
-            description="Add your first product above to begin building a fast checkout catalogue."
+            title={q ? 'No matching products' : 'No products yet'}
+            description={q ? 'Try a different product name, SKU, or category.' : 'Add your first product above to begin building a fast checkout catalogue.'}
           />
         </div>
       )}

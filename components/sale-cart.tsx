@@ -71,19 +71,29 @@ export function SaleCart({
   const paid = Number(payments[0]?.amount || 0);
   const [paidInFull, setPaidInFull] = useState(false);
   const [selectedProductType, setSelectedProductType] = useState('ALL');
+  const [productSearch, setProductSearch] = useState('');
   const isPaid = total > 0 && paid >= total;
+  const matchingProducts = useMemo(() => {
+    const query = productSearch.trim().toLocaleLowerCase();
+    if (!query) return products;
+    return products.filter((product) =>
+      [product.name, product.productTypeName]
+        .filter(Boolean)
+        .some((value) => value!.toLocaleLowerCase().includes(query)),
+    );
+  }, [productSearch, products]);
   const productSections = useMemo(() => {
     const sections = productTypes.map((productType) => ({
       id: productType.id,
       name: productType.name,
-      products: products.filter((product) => product.productTypeId === productType.id),
+      products: matchingProducts.filter((product) => product.productTypeId === productType.id),
     }));
-    const uncategorised = products.filter((product) => !product.productTypeId);
+    const uncategorised = matchingProducts.filter((product) => !product.productTypeId);
     if (uncategorised.length) {
       sections.push({ id: 'OTHER', name: 'Other products', products: uncategorised });
     }
     return sections.filter((section) => section.products.length);
-  }, [products, productTypes]);
+  }, [matchingProducts, productTypes]);
   useEffect(() => {
     fields.forEach((field, index) => {
       const product = products.find((p) => p.id === field.id);
@@ -207,6 +217,10 @@ export function SaleCart({
             {products.length} products
           </span>
         </div>
+        <label className="mb-5 block max-w-md text-sm font-medium text-stone-700">
+          Search catalogue
+          <input value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Search products or categories" className="mt-1" />
+        </label>
         {!products.length ? (
           <EmptyState
             title="Your catalogue is empty"
@@ -238,6 +252,7 @@ export function SaleCart({
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{section.products.map(productCard)}</div>
                   </section>
                 ))}
+              {!productSections.length && <EmptyState title="No matching products" description="Try a different product or category search." />}
             </div>
           </div>
         )}
