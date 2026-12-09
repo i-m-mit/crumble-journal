@@ -10,6 +10,25 @@ if errorlevel 1 (
   exit /b 1
 )
 
+where git >nul 2>nul
+if errorlevel 1 (
+  echo Git is required to update Crumb Journal before it starts.
+  echo Install Git from https://git-scm.com, then run this file again.
+  pause
+  exit /b 1
+)
+
+git rev-parse --is-inside-work-tree >nul 2>nul
+if errorlevel 1 (
+  echo Crumb Journal must be run from its downloaded project folder.
+  pause
+  exit /b 1
+)
+
+echo Checking for the latest Crumb Journal updates...
+git pull --ff-only
+if errorlevel 1 goto :error
+
 if not exist .env (
   copy .env.example .env >nul
   echo.
@@ -20,21 +39,21 @@ if not exist .env (
   exit /b 0
 )
 
-if not exist node_modules (
-  echo Installing Crumb Journal for the first time...
-  call npm install
-  if errorlevel 1 goto :error
-)
-
-echo Preparing your local journal...
-call npm run setup
+echo Installing any updated dependencies...
+call npm install
 if errorlevel 1 goto :error
 
-if not exist .next (
-  echo Building the journal for first use...
-  call npm run build
-  if errorlevel 1 goto :error
-)
+echo Applying the latest database migrations...
+call npx prisma migrate deploy
+if errorlevel 1 goto :error
+
+echo Generating database client...
+call npm run prisma:generate
+if errorlevel 1 goto :error
+
+echo Building the latest journal version...
+call npm run build
+if errorlevel 1 goto :error
 
 echo Opening Crumb Journal in your browser...
 start "" http://localhost:3000

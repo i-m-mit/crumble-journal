@@ -97,8 +97,7 @@ export default async function Products() {
             <input name="sku" />
           </Label>
           <Label text="Product type">
-            <select name="productTypeId" defaultValue="">
-              <option value="">Uncategorised</option>
+            <select name="productTypeId" required defaultValue="product-type-baked-goods">
               {productTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
             </select>
           </Label>
@@ -153,8 +152,7 @@ export default async function Products() {
                 <input name="sku" defaultValue={x.sku || ''} />
               </Label>
               <Label text="Product type">
-                <select name="productTypeId" defaultValue={x.productTypeId || ''}>
-                  <option value="">Uncategorised</option>
+                <select name="productTypeId" required defaultValue={x.productTypeId || 'product-type-baked-goods'}>
                   {productTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
                 </select>
               </Label>
