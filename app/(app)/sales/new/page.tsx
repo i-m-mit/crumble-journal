@@ -7,6 +7,7 @@ export default async function NewSale() {
     prisma.product.findMany({
       where: { active: true },
       orderBy: { name: 'asc' },
+      include: { productType: true },
     }),
     prisma.customer.findMany({ where: { active: true }, orderBy: { name: 'asc' } }),
   ]);
@@ -38,6 +39,7 @@ export default async function NewSale() {
           ...x,
           retailPrice: String(x.retailPrice),
           wholesalePrice: x.wholesalePrice ? String(x.wholesalePrice) : null,
+          productTypeName: x.productType?.name || null,
         }))}
         customers={customers}
         submit={save}

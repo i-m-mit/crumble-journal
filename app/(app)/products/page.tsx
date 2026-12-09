@@ -22,7 +22,13 @@ async function savePhoto(file: File) {
   return `/uploads/${name}`;
 }
 export default async function Products() {
-  const rows = await prisma.product.findMany({ orderBy: { name: 'asc' } });
+  const [rows, productTypes] = await Promise.all([
+    prisma.product.findMany({
+      orderBy: { name: 'asc' },
+      include: { productType: true },
+    }),
+    prisma.productType.findMany({ orderBy: { name: 'asc' } }),
+  ]);
   async function add(f: FormData) {
     'use server';
     const v = productSchema.parse({
@@ -30,6 +36,7 @@ export default async function Products() {
       sku: f.get('sku') || undefined,
       retailPrice: f.get('retailPrice'),
       wholesalePrice: f.get('wholesalePrice') || undefined,
+      productTypeId: f.get('productTypeId') || undefined,
       active: true,
     });
     await prisma.product.create({
@@ -37,6 +44,13 @@ export default async function Products() {
     });
     revalidatePath('/products');
     revalidatePath('/sales/new');
+  }
+  async function addProductType(f: FormData) {
+    'use server';
+    const name = String(f.get('name') || '').trim();
+    if (name.length < 2) throw new Error('Product type must be at least 2 characters');
+    await prisma.productType.create({ data: { name } });
+    revalidatePath('/products');
   }
   async function update(f: FormData) {
     'use server';
@@ -50,6 +64,7 @@ export default async function Products() {
         wholesalePrice: f.get('wholesalePrice')
           ? Number(f.get('wholesalePrice'))
           : null,
+        productTypeId: String(f.get('productTypeId')) || null,
         ...(photo ? { imageUrl: photo } : {}),
       },
     });
@@ -81,6 +96,12 @@ export default async function Products() {
           <Label text="SKU">
             <input name="sku" />
           </Label>
+          <Label text="Product type">
+            <select name="productTypeId" defaultValue="">
+              <option value="">Uncategorised</option>
+              {productTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+          </Label>
           <Label text="Product photo">
             <input name="photo" type="file" accept="image/*" />
           </Label>
@@ -93,6 +114,20 @@ export default async function Products() {
           <div className="flex items-end">
             <Button className="w-full">Save product</Button>
           </div>
+        </form>
+      </Card>
+      <Card className="mt-5">
+        <FormHeading title="Product types" description="Use the built-in categories or add a custom type for your catalogue." />
+        <div className="mb-4 flex flex-wrap gap-2">
+          {productTypes.map((type) => (
+            <span key={type.id} className="rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-900">{type.name}</span>
+          ))}
+        </div>
+        <form action={addProductType} className="flex flex-wrap items-end gap-3">
+          <Label text="Custom product type">
+            <input name="name" required minLength={2} placeholder="e.g. Seasonal specials" />
+          </Label>
+          <Button>Add type</Button>
         </form>
       </Card>
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -116,6 +151,12 @@ export default async function Products() {
               </Label>
               <Label text="SKU">
                 <input name="sku" defaultValue={x.sku || ''} />
+              </Label>
+              <Label text="Product type">
+                <select name="productTypeId" defaultValue={x.productTypeId || ''}>
+                  <option value="">Uncategorised</option>
+                  {productTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                </select>
               </Label>
               <div className="grid grid-cols-2 gap-2">
                 <Label text="Retail price">

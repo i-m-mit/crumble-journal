@@ -9,6 +9,7 @@ type Product = {
   retailPrice: string;
   wholesalePrice: string | null;
   imageUrl: string | null;
+  productTypeName: string | null;
 };
 type Customer = { id: string; name: string };
 type Values = {
@@ -196,6 +197,9 @@ export function SaleCart({
                         : p.retailPrice}
                     </span>
                   </span>
+                  {p.productTypeName && (
+                    <span className="mt-1 block text-xs text-stone-500">{p.productTypeName}</span>
+                  )}
                   <span className="mt-3 block rounded-lg bg-stone-900 px-3 py-2 text-center text-sm font-semibold text-white group-hover:bg-amber-700">
                     Add to cart
                   </span>

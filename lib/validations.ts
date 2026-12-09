@@ -10,6 +10,7 @@ export const productSchema = z.object({
   sku: z.string().optional(),
   retailPrice: money,
   wholesalePrice: money.optional(),
+  productTypeId: z.string().min(1).optional(),
   active: z.boolean().default(true),
 });
 export const supplierSchema = z.object({
