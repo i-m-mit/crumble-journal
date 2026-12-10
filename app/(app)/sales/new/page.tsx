@@ -2,6 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { createSale } from '@/lib/journal';
 import { redirect } from 'next/navigation';
 import { SaleCart } from '@/components/sale-cart';
+import { customerSchema } from '@/lib/validations';
+import { revalidatePath } from 'next/cache';
 export default async function NewSale() {
   const [products, customers, productTypes] = await Promise.all([
     prisma.product.findMany({
@@ -27,6 +29,15 @@ export default async function NewSale() {
     });
     redirect('/sales');
   }
+  async function addCustomer(f: FormData) {
+    'use server';
+    const customer = await prisma.customer.create({
+      data: customerSchema.parse({ name: f.get('name') }),
+    });
+    revalidatePath('/customers');
+    revalidatePath('/sales/new');
+    return { id: customer.id, name: customer.name };
+  }
   return (
     <>
       <div className="mb-6">
@@ -45,6 +56,7 @@ export default async function NewSale() {
         }))}
         productTypes={productTypes}
         customers={customers}
+        addCustomer={addCustomer}
         submit={save}
       />
     </>
