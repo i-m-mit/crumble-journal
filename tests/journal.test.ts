@@ -6,6 +6,14 @@ describe('journal validation', () => {
     expect(() =>
       saleSchema.parse({ type: 'RETAIL', date: new Date(), items: [] }),
     ).toThrow());
+  it('requires a store/customer for a wholesale sale', () =>
+    expect(() =>
+      saleSchema.parse({
+        type: 'WHOLESALE',
+        date: new Date(),
+        items: [{ id: 'p1', description: 'Cake', quantity: 1, unitPrice: 100 }],
+      }),
+    ).toThrow('store/customer'));
   it('accepts partial purchase payment', () =>
     expect(
       purchaseSchema.parse({

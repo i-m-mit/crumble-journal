@@ -3,6 +3,9 @@ import { paymentReceiptSchema, purchaseSchema, saleSchema } from '@/lib/validati
 import { revalidatePath } from 'next/cache';
 export async function createSale(input: unknown) {
   const v = saleSchema.parse(input);
+  if (v.type === 'WHOLESALE' && !v.customerId) {
+    throw new Error('A store/customer is required for a wholesale sale');
+  }
   const sub = v.items.reduce(
     (n, x) => n + x.quantity * x.unitPrice - (x.discount || 0),
     0,

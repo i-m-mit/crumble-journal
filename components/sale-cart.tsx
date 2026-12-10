@@ -191,9 +191,9 @@ export function SaleCart({
             </select>
           </label>
           <label className="w-full">
-            Customer
-            <select {...register('customerId')}>
-              <option value="">Walk-in customer</option>
+            {type === 'WHOLESALE' ? 'Store / customer' : 'Customer'}
+            <select {...register('customerId')} required={type === 'WHOLESALE'}>
+              <option value="">{type === 'WHOLESALE' ? 'Select the store/customer' : 'Walk-in customer'}</option>
               {customers.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name}

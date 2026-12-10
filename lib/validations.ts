@@ -48,6 +48,14 @@ export const saleSchema = z.object({
       }),
     )
     .default([]),
+}).superRefine((sale, context) => {
+  if (sale.type === 'WHOLESALE' && !sale.customerId) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['customerId'],
+      message: 'A store/customer is required for a wholesale sale',
+    });
+  }
 });
 export const purchaseSchema = z.object({
   supplierId: z.string().min(1),
