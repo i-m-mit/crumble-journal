@@ -32,11 +32,14 @@ export default async function NewSale() {
   async function addCustomer(f: FormData) {
     'use server';
     const customer = await prisma.customer.create({
-      data: customerSchema.parse({ name: f.get('name') }),
+      data: customerSchema.parse({
+        name: f.get('name'),
+        customerType: f.get('customerType'),
+      }),
     });
     revalidatePath('/customers');
     revalidatePath('/sales/new');
-    return { id: customer.id, name: customer.name };
+    return { id: customer.id, name: customer.name, customerType: customer.customerType };
   }
   return (
     <>

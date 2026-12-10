@@ -14,6 +14,16 @@ export async function createSale(input: unknown) {
   const paid = v.payments.reduce((n, x) => n + x.amount, 0);
   if (paid > total) throw new Error('Payments cannot exceed total');
   return prisma.$transaction(async (tx) => {
+    if (v.customerId) {
+      const customer = await tx.customer.findUnique({
+        where: { id: v.customerId },
+        select: { active: true, customerType: true },
+      });
+      const expectedType = v.type === 'WHOLESALE' ? 'WHOLESALE_STORE' : 'RETAIL_CUSTOMER';
+      if (!customer || !customer.active || customer.customerType !== expectedType) {
+        throw new Error(`Select an active ${v.type === 'WHOLESALE' ? 'wholesale store' : 'retail customer'}`);
+      }
+    }
     const last = await tx.sale.aggregate({ _max: { number: true } });
     const sale = await tx.sale.create({
       data: {

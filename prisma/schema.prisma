@@ -12,6 +12,11 @@ enum SaleType {
   WHOLESALE
 }
 
+enum CustomerType {
+  RETAIL_CUSTOMER
+  WHOLESALE_STORE
+}
+
 enum JournalStatus {
   ACTIVE
   CANCELLED
@@ -62,6 +67,7 @@ model Customer {
   email     String?
   phone     String?
   active    Boolean  @default(true)
+  customerType CustomerType @default(RETAIL_CUSTOMER)
   createdAt DateTime @default(now())
   sales     Sale[]
 }

@@ -24,6 +24,7 @@ export const customerSchema = z.object({
   name: z.string().min(2),
   phone: z.string().optional(),
   email: z.string().email().or(z.literal('')).optional(),
+  customerType: z.enum(['RETAIL_CUSTOMER', 'WHOLESALE_STORE']).default('RETAIL_CUSTOMER'),
 });
 export const journalItem = z.object({
   id: z.string().min(1),

@@ -12,7 +12,7 @@ type Product = {
   productTypeId: string | null;
   productTypeName: string | null;
 };
-type Customer = { id: string; name: string };
+type Customer = { id: string; name: string; customerType: 'RETAIL_CUSTOMER' | 'WHOLESALE_STORE' };
 type ProductType = { id: string; name: string };
 type Values = {
   type: 'RETAIL' | 'WHOLESALE';
@@ -80,6 +80,11 @@ export function SaleCart({
   const [customerError, setCustomerError] = useState('');
   const [isAddingCustomer, startAddingCustomer] = useTransition();
   const isPaid = total > 0 && paid >= total;
+  const saleCustomers = availableCustomers.filter((customer) =>
+    type === 'WHOLESALE'
+      ? customer.customerType === 'WHOLESALE_STORE'
+      : customer.customerType === 'RETAIL_CUSTOMER',
+  );
   const matchingProducts = useMemo(() => {
     const query = productSearch.trim().toLocaleLowerCase();
     if (!query) return products;
@@ -120,6 +125,9 @@ export function SaleCart({
       setValue('payments.0.amount', total, { shouldDirty: true });
     }
   }, [paidInFull, setValue, total]);
+  useEffect(() => {
+    setValue('customerId', '');
+  }, [setValue, type]);
   function updateItem(
     index: number,
     key: 'quantity' | 'unitPrice' | 'discount',
@@ -161,6 +169,7 @@ export function SaleCart({
       try {
         const formData = new FormData();
         formData.set('name', name);
+        formData.set('customerType', type === 'WHOLESALE' ? 'WHOLESALE_STORE' : 'RETAIL_CUSTOMER');
         const customer = await addCustomer(formData);
         setAvailableCustomers((current) => [...current, customer].sort((a, b) => a.name.localeCompare(b.name)));
         setValue('customerId', customer.id, { shouldDirty: true, shouldValidate: true });
@@ -223,12 +232,12 @@ export function SaleCart({
               {type === 'WHOLESALE' ? 'Store / customer' : 'Customer'}
               <select {...register('customerId')} required={type === 'WHOLESALE'}>
                 <option value="">{type === 'WHOLESALE' ? 'Select the store/customer' : 'Walk-in customer'}</option>
-                {availableCustomers.map((x) => (
+                {saleCustomers.map((x) => (
                   <option key={x.id} value={x.id}>{x.name}</option>
                 ))}
               </select>
             </label>
-            {type === 'WHOLESALE' && <button type="button" onClick={() => setShowCustomerForm(true)} className="mt-2 p-0 text-sm font-semibold text-amber-800 hover:underline">+ Add store/customer</button>}
+            <button type="button" onClick={() => setShowCustomerForm(true)} className="mt-2 p-0 text-sm font-semibold text-amber-800 hover:underline">+ Add {type === 'WHOLESALE' ? 'store/customer' : 'customer'}</button>
           </div>
           <label className="w-full">
             Sale date
@@ -431,9 +440,9 @@ export function SaleCart({
       </aside>
       {showCustomerForm && <div className="fixed inset-0 z-50 grid place-items-center bg-stone-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="add-customer-title">
         <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-          <h2 id="add-customer-title" className="text-xl font-bold">Add store/customer</h2>
-          <p className="mt-1 text-sm text-stone-600">The new account will be selected for this wholesale sale.</p>
-          <label className="mt-5 grid gap-1 text-sm font-medium text-stone-700">Store/customer name<input autoFocus value={newCustomerName} onChange={(event) => setNewCustomerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); createCustomer(); } }} placeholder="e.g. Krishna Bakers" /></label>
+          <h2 id="add-customer-title" className="text-xl font-bold">Add {type === 'WHOLESALE' ? 'store/customer' : 'customer'}</h2>
+          <p className="mt-1 text-sm text-stone-600">The new account will be selected for this {type === 'WHOLESALE' ? 'wholesale' : 'retail'} sale.</p>
+          <label className="mt-5 grid gap-1 text-sm font-medium text-stone-700">{type === 'WHOLESALE' ? 'Store/customer name' : 'Customer name'}<input autoFocus value={newCustomerName} onChange={(event) => setNewCustomerName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); createCustomer(); } }} placeholder={type === 'WHOLESALE' ? 'e.g. Krishna Bakers' : 'e.g. Priya Shah'} /></label>
           {customerError && <p className="mt-2 text-sm text-red-600">{customerError}</p>}
           <div className="mt-5 flex justify-end gap-3"><button type="button" disabled={isAddingCustomer} onClick={() => { setShowCustomerForm(false); setCustomerError(''); }} className="border border-stone-300 text-stone-700">Cancel</button><button type="button" disabled={isAddingCustomer} onClick={createCustomer} className="bg-amber-700 text-white">{isAddingCustomer ? 'Adding…' : 'Add and select'}</button></div>
         </div>
