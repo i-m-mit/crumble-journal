@@ -17,18 +17,12 @@ export default async function NewPurchase() {
   async function save(f: FormData) {
     'use server';
     const pay = Number(f.get('payment') || 0);
+    const items = JSON.parse(String(f.get('items')));
     await createPurchase({
       supplierId: f.get('supplierId'),
       date: new Date(String(f.get('date'))),
       notes: f.get('notes') || undefined,
-      items: [
-        {
-          id: f.get('itemId'),
-          description: f.get('description'),
-          quantity: Number(f.get('quantity')),
-          unitPrice: Number(f.get('price')),
-        },
-      ],
+      items,
       payments: pay
         ? [
             {
