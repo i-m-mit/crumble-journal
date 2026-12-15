@@ -36,7 +36,7 @@ test('records retail and wholesale sales in separate customer groups', async ({ 
   await productForm.locator('input[name="retailPrice"]').fill('12.50');
   await productForm.locator('input[name="wholesalePrice"]').fill('10.25');
   await productForm.getByRole('button', { name: 'Save product' }).click();
-  await expect(page.getByDisplayValue(productName)).toBeVisible();
+  await expect(page.locator('input[name="name"]').filter({ visible: true }).last()).toHaveValue(productName);
 
   await page.goto('/sales/new');
   await addCustomerFromSale(page, retailCustomer);
@@ -54,11 +54,11 @@ test('records retail and wholesale sales in separate customer groups', async ({ 
   await expect(page).toHaveURL(/\/sales$/);
 
   await page.goto('/customers?type=RETAIL_CUSTOMER');
-  await expect(page.getByDisplayValue(retailCustomer)).toBeVisible();
+  await expect(page.locator('input[name="name"]').filter({ visible: true }).last()).toHaveValue(retailCustomer);
   await expect(page.getByText(wholesaleStore)).toHaveCount(0);
 
   await page.goto('/customers?type=WHOLESALE_STORE');
-  await expect(page.getByDisplayValue(wholesaleStore)).toBeVisible();
+  await expect(page.locator('input[name="name"]').filter({ visible: true }).last()).toHaveValue(wholesaleStore);
   await expect(page.getByText(retailCustomer)).toHaveCount(0);
   await page.getByRole('link', { name: 'View store account' }).click();
   await expect(page.getByText('Wholesale account activity')).toBeVisible();
