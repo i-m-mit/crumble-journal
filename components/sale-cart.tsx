@@ -75,6 +75,7 @@ export function SaleCart({
   const [selectedProductType, setSelectedProductType] = useState('ALL');
   const [productSearch, setProductSearch] = useState('');
   const [availableCustomers, setAvailableCustomers] = useState(customers);
+  const [newCustomerId, setNewCustomerId] = useState('');
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [newCustomerName, setNewCustomerName] = useState('');
   const [customerError, setCustomerError] = useState('');
@@ -128,6 +129,12 @@ export function SaleCart({
   useEffect(() => {
     setValue('customerId', '');
   }, [setValue, type]);
+  useEffect(() => {
+    if (newCustomerId && availableCustomers.some((customer) => customer.id === newCustomerId)) {
+      setValue('customerId', newCustomerId, { shouldDirty: true, shouldValidate: true });
+      setNewCustomerId('');
+    }
+  }, [availableCustomers, newCustomerId, setValue]);
   function updateItem(
     index: number,
     key: 'quantity' | 'unitPrice' | 'discount',
@@ -172,7 +179,7 @@ export function SaleCart({
         formData.set('customerType', type === 'WHOLESALE' ? 'WHOLESALE_STORE' : 'RETAIL_CUSTOMER');
         const customer = await addCustomer(formData);
         setAvailableCustomers((current) => [...current, customer].sort((a, b) => a.name.localeCompare(b.name)));
-        setValue('customerId', customer.id, { shouldDirty: true, shouldValidate: true });
+        setNewCustomerId(customer.id);
         setNewCustomerName('');
         setCustomerError('');
         setShowCustomerForm(false);

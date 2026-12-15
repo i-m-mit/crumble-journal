@@ -11,6 +11,8 @@ dist/
 
 # Test coverage
 coverage/
+test-results/
+playwright-report/
 
 # Environment files (keep the committed template)
 .env
@@ -23,6 +25,8 @@ coverage/
 # Prisma local database files
 prisma/*.db
 prisma/*.db-journal
+e2e.db
+e2e.db-journal
 
 # Runtime product-photo uploads
 public/uploads/
